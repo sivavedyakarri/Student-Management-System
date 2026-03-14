@@ -1,0 +1,83 @@
+SMS/                  # Root project folder
+│
+├── index.php         # Landing / Login page
+├── register.php      # Registration page
+├── logout.php        # Logout handler
+├── forgot_password.php
+├── dashboard.php     # Main dashboard (role-based)
+├── config/           # Configuration files
+│   └── db.php        # Database connection
+│
+├── assets/           # Static files (CSS, JS, Images)
+│   ├── css/
+│   │   ├── style.css       # Main stylesheet (blue-white theme)
+│   │   └── responsive.css  # Responsive styles
+│   ├── js/
+│   │   ├── script.js        # Main JS (form validation, notifications)
+│   │   └── analytics.js    # Charts, performance analytics
+│   └── images/             # All images (books, profile pics, icons)
+│
+├── templates/        # Reusable HTML templates / partials
+│   ├── header.php
+│   ├── footer.php
+│   ├── sidebar.php
+│   └── navbar.php
+│
+├── admin/            # Admin-specific pages
+│   ├── dashboard.php
+│   ├── manage_users.php
+│   ├── manage_classes.php
+│   └── manage_subjects.php
+│
+├── hod/              # HOD-specific pages
+│   ├── dashboard.php
+│   ├── approve_leaves.php
+│   ├── class_overview.php
+│   └── teacher_profiles.php
+│
+├── teacher/          # Class teacher / Subject teacher pages
+│   ├── dashboard.php
+│   ├── attendance.php
+│   ├── marks.php
+│   ├── approve_leaves.php
+│   └── subject_books.php
+│
+├── student/          # Student pages
+│   ├── dashboard.php
+│   ├── attendance.php
+│   ├── marks.php
+│   ├── leave_request.php
+│   ├── subject_books.php
+│   └── library.php
+│
+├── parent/           # Parent pages
+│   ├── dashboard.php
+│   ├── view_attendance.php
+│   ├── view_marks.php
+│   └── view_rankings.php
+│
+├── library/          # Library management
+│   ├── add_book.php
+│   ├── issue_book.php
+│   ├── return_book.php
+│   └── history.php
+│
+├── circulars/        # Circular management
+│   ├── add_circular.php
+│   ├── view_circular.php
+│   └── edit_circular.php
+│
+├── notifications/    # Notifications module
+│   ├── view_notifications.php
+│   └── send_notification.php
+│
+├── analytics/        # Analytics module
+│   ├── performance.php
+│   └── attendance.php
+│
+├── includes/         # Common PHP includes
+│   ├── functions.php       # Helper functions (login check, role check, etc.)
+│   ├── leave_functions.php
+│   └── library_functions.php
+│
+└── vendor/           # Third-party libraries (Chart.js, PHPMailer, etc.)

@@ -1,0 +1,743 @@
+-- =============================================
+-- Student Management System (SMS) - Full Schema 
+-- =============================================
+
+-- Create database
+CREATE DATABASE IF NOT EXISTS student_management_system
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+USE SMS;
+-- =============================
+-- Users table (All roles)
+-- =============================
+CREATE TABLE users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(150) NOT NULL,
+  email VARCHAR(150) UNIQUE NOT NULL,
+  password_plain VARCHAR(100) DEFAULT NULL,
+  role ENUM('admin','hod','teacher','student','parent') NOT NULL,
+  profile_pic VARCHAR(255) DEFAULT 'default.png',
+  contact VARCHAR(20) DEFAULT NULL,
+  address VARCHAR(255) DEFAULT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =============================
+-- Classes
+-- =============================
+CREATE TABLE classes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  class_name VARCHAR(100),
+  hod_id INT,
+  class_teacher_id INT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (hod_id) REFERENCES users(id),
+  FOREIGN KEY (class_teacher_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =============================
+-- Subjects
+-- =============================
+CREATE TABLE subjects (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(150),
+  code VARCHAR(50),
+  year INT,
+  semester INT,
+  subject_teacher_id INT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (subject_teacher_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =============================
+-- Students
+-- =============================
+CREATE TABLE students (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  roll_no VARCHAR(50),
+  dob DATE,
+  class_id INT,
+  year INT,
+  semester INT,
+  parent_id INT,
+  contact VARCHAR(100),
+  address TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  FOREIGN KEY (parent_id) REFERENCES users(id),
+  FOREIGN KEY (class_id) REFERENCES classes(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =============================
+-- Teacher Profiles
+-- =============================
+CREATE TABLE teacher_profiles (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  degree VARCHAR(255),
+  institution VARCHAR(255),
+  graduation_year INT,
+  other_details TEXT,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =============================
+-- Marks
+-- =============================
+CREATE TABLE marks (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  student_id INT,
+  subject_id INT,
+  exam_name VARCHAR(150),
+  marks_obtained FLOAT,
+  total_marks FLOAT,
+  exam_date DATE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (student_id) REFERENCES students(id),
+  FOREIGN KEY (subject_id) REFERENCES subjects(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =============================
+-- Attendance
+-- =============================
+CREATE TABLE attendance (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  student_id INT,
+  subject_id INT,
+  date DATE,
+  status ENUM('present','absent','late'),
+  remark VARCHAR(255),
+  FOREIGN KEY (student_id) REFERENCES students(id),
+  FOREIGN KEY (subject_id) REFERENCES subjects(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =============================
+-- Leave Requests
+-- =============================
+CREATE TABLE leave_requests (
+  id INT(11) NOT NULL AUTO_INCREMENT,
+  student_id INT(11) NOT NULL,
+  class_name VARCHAR(100) NOT NULL,
+  checkout_datetime DATETIME NOT NULL,
+  checkin_datetime DATETIME NOT NULL,
+  reason TEXT NOT NULL,
+  place VARCHAR(255) NOT NULL,
+  letter VARCHAR(255) DEFAULT NULL,
+  hod_status ENUM('pending', 'approved', 'rejected') DEFAULT 'pending',
+  teacher_status ENUM('pending', 'approved', 'rejected') DEFAULT 'pending',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY student_id (student_id),
+  CONSTRAINT leave_requests_ibfk_1 
+    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =============================
+-- Circulars
+-- =============================
+CREATE TABLE circulars (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(255),
+  body TEXT,
+  target_roles VARCHAR(255),
+  publish_date DATE,
+  created_by INT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (created_by) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =============================
+-- Subject Books
+-- =============================
+CREATE TABLE subject_books (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  subject_id INT,
+  title VARCHAR(255),
+  author VARCHAR(255),
+  year INT,
+  sem INT,
+  image_url VARCHAR(1000),
+  info_url VARCHAR(1000),
+  visible_to_parents BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (subject_id) REFERENCES subjects(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =============================
+-- Book Issues
+-- =============================
+CREATE TABLE book_issues (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  book_id INT NOT NULL,
+  issued_by INT NOT NULL,       
+  issued_to INT NOT NULL,       
+  issue_at DATETIME NOT NULL,
+  expected_return_at DATETIME NOT NULL,
+  returned_at DATETIME DEFAULT NULL,
+  returned_by INT DEFAULT NULL,
+  penalty_amount DECIMAL(10,2) DEFAULT 0.00,
+  status ENUM('issued','returned','cancelled') NOT NULL DEFAULT 'issued',
+  note TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_bi_book       FOREIGN KEY (book_id)    REFERENCES subject_books(id) ON DELETE CASCADE,
+  CONSTRAINT fk_bi_issued_by  FOREIGN KEY (issued_by)  REFERENCES users(id),
+  CONSTRAINT fk_bi_issued_to  FOREIGN KEY (issued_to)  REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =============================
+-- Rankings
+-- =============================
+CREATE TABLE rankings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  class_id INT,
+  semester INT,
+  exam_name VARCHAR(255),
+  student_id INT,
+  rank INT,
+  score FLOAT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (student_id) REFERENCES students(id),
+  FOREIGN KEY (class_id) REFERENCES classes(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =============================
+-- Password Resets
+-- =============================
+CREATE TABLE password_resets (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT,
+  token VARCHAR(255),
+  expires DATETIME,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =============================
+-- Notifications
+-- =============================
+CREATE TABLE notifications (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,                               
+  sender_id INT DEFAULT NULL,                          
+  origin_type ENUM('system','parent','student','teacher','hod','admin') DEFAULT 'system',
+  origin_entity_id INT DEFAULT NULL, 
+  title VARCHAR(255) NOT NULL,
+  message TEXT,
+  read_status TINYINT(1) NOT NULL DEFAULT 0,
+  meta JSON DEFAULT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (user_id),
+  INDEX (read_status),
+  CONSTRAINT fk_notif_user   FOREIGN KEY (user_id)  REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_notif_sender FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =============================
+-- Notification Replies
+-- =============================
+CREATE TABLE notification_replies (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  notification_id INT NOT NULL,
+  from_user_id INT NOT NULL,
+  to_user_id INT NOT NULL,
+  message TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (notification_id) REFERENCES notifications(id) ON DELETE CASCADE,
+  FOREIGN KEY (from_user_id)   REFERENCES users(id),
+  FOREIGN KEY (to_user_id)     REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =============================
+-- Analytics Tables
+-- =============================
+CREATE TABLE performance_analytics (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  student_id INT,
+  subject_id INT,
+  average_marks FLOAT,
+  total_marks FLOAT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (student_id) REFERENCES students(id),
+  FOREIGN KEY (subject_id) REFERENCES subjects(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =====================
+-- Attendance Analytics 
+-- =====================
+CREATE TABLE attendance_analytics (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  student_id INT,
+  total_classes INT,
+  classes_attended INT,
+  attendance_percentage FLOAT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (student_id) REFERENCES students(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ============
+-- SEED VALUES 
+-- ============
+--------------------------------------------------
+-- 1) USERS (All roles)
+--------------------------------------------------
+INSERT INTO users
+  (id, name, email, password_plain, role, profile_pic, contact, address)
+VALUES
+  -- Admin
+  (1, 'System Admin', 'admin@smscollege.edu', 'admin123', 'admin',
+   'default.png', '9000000001', 'College Main Office'),
+
+  -- HODs
+  (2, 'Dr. Anjali Rao', 'hod.cse@smscollege.edu', 'hodcse123', 'hod',
+   'default.png', '9000000002', 'CSE Block, Room 201'),
+  (3, 'Dr. Meera Iyer', 'hod.ece@smscollege.edu', 'hodece123', 'hod',
+   'default.png', '9000000003', 'ECE Block, Room 101'),
+
+  -- Teachers
+  (4, 'Prof. Ramesh Kumar', 'ramesh.kumar@smscollege.edu', 'teach123', 'teacher',
+   'default.png', '9000000004', 'CSE Block, Room 105'),
+  (5, 'Prof. Neha Singh', 'neha.singh@smscollege.edu', 'teach123', 'teacher',
+   'default.png', '9000000005', 'ECE Block, Room 210'),
+  (6, 'Prof. Vikram Patel', 'vikram.patel@smscollege.edu', 'teach123', 'teacher',
+   'default.png', '9000000006', 'Maths Dept., Room 310'),
+  (7, 'Prof. Kiran Rao', 'kiran.rao@smscollege.edu', 'teach123', 'teacher',
+   'default.png', '9000000007', 'CSE Block, Room 106'),
+
+  -- Parents
+  (8,  'Rajesh Sharma',  'rajesh.sharma@example.com',  'parent123', 'parent',
+   'default.png', '9000000010', 'Flat 101, Green Residency, City'),
+  (9,  'Sangeeta Verma', 'sangeeta.verma@example.com', 'parent123', 'parent',
+   'default.png', '9000000011', 'Flat 204, Blue Heights, City'),
+  (10, 'Mahesh Gupta',   'mahesh.gupta@example.com',   'parent123', 'parent',
+   'default.png', '9000000012', 'Flat 305, Sunrise Apartments'),
+  (11, 'Kavitha Nair',   'kavitha.nair@example.com',   'parent123', 'parent',
+   'default.png', '9000000013', 'Villa 12, Lakeview Residency'),
+
+  -- Students (login users)
+  (12, 'Amit Sharma',   'amit.sharma@student.edu',  'student123', 'student',
+   'default.png', '9000000020', 'Hostel A, Room 101'),
+  (13, 'Sneha Sharma',  'sneha.sharma@student.edu', 'student123', 'student',
+   'default.png', '9000000021', 'Hostel A, Room 102'),
+  (14, 'Rohit Verma',   'rohit.verma@student.edu',  'student123', 'student',
+   'default.png', '9000000022', 'Hostel B, Room 201'),
+  (15, 'Priya Verma',   'priya.verma@student.edu',  'student123', 'student',
+   'default.png', '9000000023', 'Hostel B, Room 202'),
+  (16, 'Kiran Gupta',   'kiran.gupta@student.edu',  'student123', 'student',
+   'default.png', '9000000024', 'Hostel C, Room 101'),
+  (17, 'Ananya Gupta',  'ananya.gupta@student.edu', 'student123', 'student',
+   'default.png', '9000000025', 'Hostel C, Room 102'),
+  (18, 'Sai Teja',      'sai.teja@student.edu',     'student123', 'student',
+   'default.png', '9000000026', 'Hostel D, Room 201'),
+  (19, 'Meena Nair',    'meena.nair@student.edu',   'student123', 'student',
+   'default.png', '9000000027', 'Hostel D, Room 202');
+
+--------------------------------------------------
+-- 2) CLASSES
+--------------------------------------------------
+INSERT INTO classes
+  (id, class_name, hod_id, class_teacher_id)
+VALUES
+  (1, 'B.Tech CSE I-A', 2, 4),  -- HOD CSE, Teacher Ramesh
+  (2, 'B.Tech CSE I-B', 2, 7),  -- HOD CSE, Teacher Kiran
+  (3, 'B.Tech CSE II-A',2, 4),  -- HOD CSE, Teacher Ramesh
+  (4, 'B.Tech ECE I-A', 3, 5),  -- HOD ECE, Teacher Neha
+  (5, 'B.Tech ECE I-B', 3, 5);  -- HOD ECE, Teacher Neha
+
+--------------------------------------------------
+-- 3) SUBJECTS
+--------------------------------------------------
+INSERT INTO subjects
+  (id, name, code, year, semester, subject_teacher_id)
+VALUES
+  (1, 'Programming in C',          'CSE101', 1, 1, 4),
+  (2, 'Engineering Mathematics I', 'MTH101', 1, 1, 6),
+  (3, 'Basic Electronics',         'ECE101', 1, 1, 5),
+  (4, 'Data Structures',           'CSE102', 1, 2, 4),
+  (5, 'Engineering Physics',       'PHY101', 1, 2, 5),
+  (6, 'Digital Logic Design',      'ECE102', 1, 2, 5),
+  (7, 'Object Oriented Programming','CSE201',2, 3, 7);
+
+--------------------------------------------------
+-- 4) STUDENTS (profile table linked to users, parents, classes)
+--------------------------------------------------
+INSERT INTO students
+  (id, user_id, roll_no, dob, class_id, year, semester, parent_id, contact, address)
+VALUES
+  (1, 12, '22CSE001', '2004-05-10', 1, 1, 1, 8,
+   '9876543210', 'Hostel A, Room 101'),
+  (2, 13, '22CSE002', '2004-08-22', 1, 1, 1, 8,
+   '9876543211', 'Hostel A, Room 102'),
+  (3, 14, '22CSE010', '2004-03-15', 2, 1, 1, 9,
+   '9876543212', 'Hostel B, Room 201'),
+  (4, 15, '22CSE011', '2004-11-30', 2, 1, 1, 9,
+   '9876543213', 'Hostel B, Room 202'),
+  (5, 16, '22CSE015', '2004-07-18', 1, 1, 1, 10,
+   '9876543214', 'Hostel C, Room 101'),
+  (6, 17, '22CSE016', '2004-09-05', 1, 1, 1, 10,
+   '9876543215', 'Hostel C, Room 102'),
+  (7, 18, '23CSE021', '2005-01-12', 3, 2, 3, 11,
+   '9876543216', 'Hostel D, Room 201'),
+  (8, 19, '22ECE001', '2004-06-25', 4, 1, 1, 11,
+   '9876543217', 'Hostel D, Room 202');
+
+--------------------------------------------------
+-- 5) TEACHER PROFILES
+--------------------------------------------------
+INSERT INTO teacher_profiles
+  (id, user_id, degree, institution, graduation_year, other_details)
+VALUES
+  (1, 2, 'Ph.D in Computer Science',   'IIT Madras',       2015, 'Specialization in Machine Learning'),
+  (2, 3, 'Ph.D in Electronics',        'IIT Bombay',       2013, 'Research in VLSI Design'),
+  (3, 4, 'M.Tech in Computer Science', 'NIT Warangal',     2016, '5 years teaching experience'),
+  (4, 5, 'M.Tech in Electronics',      'IISc Bangalore',   2014, 'VLSI and Embedded Systems'),
+  (5, 6, 'M.Sc in Mathematics',        'University of Hyd',2012, 'Engineering Mathematics expert'),
+  (6, 7, 'M.Tech in Computer Science', 'IIIT Hyderabad',   2017, 'Data Structures and OOP expert');
+
+--------------------------------------------------
+-- 6) MARKS (Mid-1 & Mid-2 for subjects 1–3, students 1–6)
+--------------------------------------------------
+INSERT INTO marks
+  (id, student_id, subject_id, exam_name, marks_obtained, total_marks, exam_date)
+VALUES
+  -- Mid-1 : Students 1–6, Subjects 1–3
+  (1, 1, 1, 'Mid-1', 22, 25, '2025-02-15'),
+  (2, 1, 2, 'Mid-1', 24, 25, '2025-02-16'),
+  (3, 1, 3, 'Mid-1', 20, 25, '2025-02-17'),
+
+  (4, 2, 1, 'Mid-1', 20, 25, '2025-02-15'),
+  (5, 2, 2, 'Mid-1', 22, 25, '2025-02-16'),
+  (6, 2, 3, 'Mid-1', 21, 25, '2025-02-17'),
+
+  (7, 3, 1, 'Mid-1', 18, 25, '2025-02-15'),
+  (8, 3, 2, 'Mid-1', 19, 25, '2025-02-16'),
+  (9, 3, 3, 'Mid-1', 20, 25, '2025-02-17'),
+
+  (10, 4, 1, 'Mid-1', 16, 25, '2025-02-15'),
+  (11, 4, 2, 'Mid-1', 18, 25, '2025-02-16'),
+  (12, 4, 3, 'Mid-1', 17, 25, '2025-02-17'),
+
+  (13, 5, 1, 'Mid-1', 21, 25, '2025-02-15'),
+  (14, 5, 2, 'Mid-1', 23, 25, '2025-02-16'),
+  (15, 5, 3, 'Mid-1', 19, 25, '2025-02-17'),
+
+  (16, 6, 1, 'Mid-1', 20, 25, '2025-02-15'),
+  (17, 6, 2, 'Mid-1', 21, 25, '2025-02-16'),
+  (18, 6, 3, 'Mid-1', 18, 25, '2025-02-17'),
+
+  -- Mid-2 : Students 1–6, Subjects 1–3
+  (19, 1, 1, 'Mid-2', 23, 25, '2025-03-10'),
+  (20, 1, 2, 'Mid-2', 22, 25, '2025-03-11'),
+  (21, 1, 3, 'Mid-2', 21, 25, '2025-03-12'),
+
+  (22, 2, 1, 'Mid-2', 21, 25, '2025-03-10'),
+  (23, 2, 2, 'Mid-2', 23, 25, '2025-03-11'),
+  (24, 2, 3, 'Mid-2', 22, 25, '2025-03-12'),
+
+  (25, 3, 1, 'Mid-2', 20, 25, '2025-03-10'),
+  (26, 3, 2, 'Mid-2', 19, 25, '2025-03-11'),
+  (27, 3, 3, 'Mid-2', 20, 25, '2025-03-12'),
+
+  (28, 4, 1, 'Mid-2', 18, 25, '2025-03-10'),
+  (29, 4, 2, 'Mid-2', 19, 25, '2025-03-11'),
+  (30, 4, 3, 'Mid-2', 18, 25, '2025-03-12'),
+
+  (31, 5, 1, 'Mid-2', 22, 25, '2025-03-10'),
+  (32, 5, 2, 'Mid-2', 23, 25, '2025-03-11'),
+  (33, 5, 3, 'Mid-2', 21, 25, '2025-03-12'),
+
+  (34, 6, 1, 'Mid-2', 21, 25, '2025-03-10'),
+  (35, 6, 2, 'Mid-2', 22, 25, '2025-03-11'),
+  (36, 6, 3, 'Mid-2', 20, 25, '2025-03-12'),
+
+  -- Sample marks for student 7 in OOP (subject 7)
+  (37, 7, 7, 'Mid-1', 20, 25, '2025-04-05'),
+  (38, 7, 7, 'Mid-2', 22, 25, '2025-05-05');
+
+--------------------------------------------------
+-- 7) ATTENDANCE (multiple days, subjects 1–3, students 1–8)
+--------------------------------------------------
+INSERT INTO attendance
+  (id, student_id, subject_id, date, status, remark)
+VALUES
+  -- 2025-01-10 : Subject 1
+  (1, 1, 1, '2025-01-10', 'present', 'On time'),
+  (2, 2, 1, '2025-01-10', 'present', 'On time'),
+  (3, 3, 1, '2025-01-10', 'late',    'Came 10 min late'),
+  (4, 4, 1, '2025-01-10', 'absent',  'No information'),
+  (5, 5, 1, '2025-01-10', 'present', 'On time'),
+  (6, 6, 1, '2025-01-10', 'present', 'On time'),
+  (7, 7, 1, '2025-01-10', 'present', 'On time'),
+  (8, 8, 1, '2025-01-10', 'present', 'On time'),
+
+  -- 2025-01-11 : Subject 2
+  (9,  1, 2, '2025-01-11', 'present', 'On time'),
+  (10, 2, 2, '2025-01-11', 'absent',  'Sick leave'),
+  (11, 3, 2, '2025-01-11', 'present', 'On time'),
+  (12, 4, 2, '2025-01-11', 'present', 'On time'),
+  (13, 5, 2, '2025-01-11', 'present', 'On time'),
+  (14, 6, 2, '2025-01-11', 'present', 'On time'),
+  (15, 7, 2, '2025-01-11', 'late',    'Bus delay'),
+  (16, 8, 2, '2025-01-11', 'present', 'On time'),
+
+  -- 2025-01-12 : Subject 3
+  (17, 1, 3, '2025-01-12', 'present', 'On time'),
+  (18, 2, 3, '2025-01-12', 'present', 'On time'),
+  (19, 3, 3, '2025-01-12', 'present', 'On time'),
+  (20, 4, 3, '2025-01-12', 'absent',  'Personal work'),
+  (21, 5, 3, '2025-01-12', 'present', 'On time'),
+  (22, 6, 3, '2025-01-12', 'present', 'On time'),
+  (23, 7, 3, '2025-01-12', 'present', 'On time'),
+  (24, 8, 3, '2025-01-12', 'late',    'Came 15 min late');
+
+--------------------------------------------------
+-- 8) LEAVE REQUESTS
+--------------------------------------------------
+INSERT INTO leave_requests
+  (id, student_id, class_name, checkout_datetime, checkin_datetime,
+   reason, place, letter, hod_status, teacher_status)
+VALUES
+  (1, 1, 'B.Tech CSE I-A',
+   '2025-01-20 08:00:00', '2025-01-21 18:00:00',
+   'Family function at hometown', 'Vijayawada',
+   'leave_letter_amit.pdf', 'approved', 'approved'),
+
+  (2, 3, 'B.Tech CSE I-B',
+   '2025-01-25 09:00:00', '2025-01-25 20:00:00',
+   'Medical checkup', 'City Hospital',
+   'leave_letter_rohit.pdf', 'pending', 'approved'),
+
+  (3, 2, 'B.Tech CSE I-A',
+   '2025-02-05 09:00:00', '2025-02-05 17:00:00',
+   'Dentist appointment', 'City Dental Clinic',
+   'leave_letter_sneha.pdf', 'approved', 'approved'),
+
+  (4, 5, 'B.Tech CSE I-A',
+   '2025-02-10 08:30:00', '2025-02-12 20:00:00',
+   'Cousin marriage', 'Hyderabad',
+   'leave_letter_kiran.pdf', 'pending', 'pending');
+
+--------------------------------------------------
+-- 9) CIRCULARS
+--------------------------------------------------
+INSERT INTO circulars
+  (id, title, body, target_roles, publish_date, created_by)
+VALUES
+  (1, 'Seminar on Emerging Technologies',
+   'All first year CSE students must attend the seminar on AI and IoT.',
+   'student,teacher,hod', '2025-01-10', 1),
+
+  (2, 'Library Usage Guidelines',
+   'Students are requested to maintain silence and follow the updated library rules.',
+   'student,teacher,parent', '2025-01-12', 1),
+
+  (3, 'Annual Sports Day Celebration',
+   'Annual Sports Day will be conducted on 25-Feb-2025. All students must participate in at least one event.',
+   'student,teacher,parent', '2025-01-20', 1),
+
+  (4, 'Internal Marks Uploaded',
+   'Internal mid examination marks are uploaded in the portal. Parents and students can now view them.',
+   'student,parent', '2025-02-18', 2);
+
+--------------------------------------------------
+-- 10) SUBJECT BOOKS (Library)
+--------------------------------------------------
+INSERT INTO subject_books
+  (id, subject_id, title, author, year, sem, image_url, info_url, visible_to_parents)
+VALUES
+  (1, 1, 'Let Us C', 'Yashavant Kanetkar', 1, 1,
+   'https://example.com/images/letusc.jpg',
+   'https://example.com/books/letusc', TRUE),
+
+  (2, 2, 'Engineering Mathematics Vol-1', 'B. S. Grewal', 1, 1,
+   'https://example.com/images/engg_math1.jpg',
+   'https://example.com/books/engg_math1', TRUE),
+
+  (3, 3, 'Basic Electronics', 'Sedra & Smith', 1, 1,
+   'https://example.com/images/basic_electronics.jpg',
+   'https://example.com/books/basic_electronics', FALSE),
+
+  (4, 4, 'Data Structures Using C', 'Reema Thareja', 1, 2,
+   'https://example.com/images/ds_using_c.jpg',
+   'https://example.com/books/ds_using_c', TRUE),
+
+  (5, 5, 'Engineering Physics', 'Gaurav Sharma', 1, 2,
+   'https://example.com/images/engg_physics.jpg',
+   'https://example.com/books/engg_physics', TRUE),
+
+  (6, 7, 'Object-Oriented Programming with C++', 'E. Balagurusamy', 2, 3,
+   'https://example.com/images/oop_cpp.jpg',
+   'https://example.com/books/oop_cpp', FALSE);
+
+--------------------------------------------------
+-- 11) BOOK ISSUES
+--------------------------------------------------
+INSERT INTO book_issues
+  (id, book_id, issued_by, issued_to, issue_at, expected_return_at,
+   returned_at, returned_by, penalty_amount, status, note)
+VALUES
+  (1, 1, 4, 12,
+   '2025-01-05 10:00:00', '2025-01-20 17:00:00',
+   '2025-01-19 16:30:00', 4, 0.00, 'returned', 'Returned on time'),
+
+  (2, 2, 4, 13,
+   '2025-01-10 11:30:00', '2025-01-25 17:00:00',
+   NULL, NULL, 0.00, 'issued', 'Not yet returned'),
+
+  (3, 3, 4, 14,
+   '2025-01-15 09:30:00', '2025-01-30 17:00:00',
+   NULL, NULL, 0.00, 'issued', 'Issued to Rohit for electronics'),
+
+  (4, 4, 6, 12,
+   '2025-01-18 10:15:00', '2025-02-02 17:00:00',
+   '2025-01-30 16:45:00', 6, 0.00, 'returned', 'Returned early by Amit');
+
+--------------------------------------------------
+-- 12) RANKINGS (Mid-1 & Mid-2)
+--------------------------------------------------
+-- Mid-1 totals example (subjects 1–3 only):
+-- Student 1: 22+24+20=66
+-- Student 2: 20+22+21=63
+-- Student 3: 18+19+20=57
+-- Student 4: 16+18+17=51
+-- Student 5: 21+23+19=63
+-- Student 6: 20+21+18=59
+
+INSERT INTO rankings
+  (id, class_id, semester, exam_name, student_id, rank, score)
+VALUES
+  -- Class 1 (CSE I-A, students 1,2,5,6) Mid-1
+  (1, 1, 1, 'Mid-1', 1, 1, 66),
+  (2, 1, 1, 'Mid-1', 2, 2, 63),
+  (3, 1, 1, 'Mid-1', 5, 2, 63),
+  (4, 1, 1, 'Mid-1', 6, 4, 59),
+
+  -- Class 2 (CSE I-B, students 3,4) Mid-1
+  (5, 2, 1, 'Mid-1', 3, 1, 57),
+  (6, 2, 1, 'Mid-1', 4, 2, 51),
+
+  -- Mid-2 example rankings
+  (7, 1, 1, 'Mid-2', 1, 1, 66),
+  (8, 1, 1, 'Mid-2', 2, 1, 66),
+  (9, 2, 1, 'Mid-2', 3, 1, 59),
+  (10,2, 1, 'Mid-2', 4, 2, 55);
+
+--------------------------------------------------
+-- 13) PASSWORD RESETS
+--------------------------------------------------
+INSERT INTO password_resets
+  (id, user_id, token, expires)
+VALUES
+  (1, 12, 'reset_token_amit_123',   '2025-01-15 10:00:00'),
+  (2, 8,  'reset_token_rajesh_01',  '2025-01-16 18:30:00'),
+  (3, 13, 'reset_token_sneha_02',   '2025-02-01 09:00:00'),
+  (4, 7,  'reset_token_kiranrao_01','2025-02-10 18:00:00');
+
+--------------------------------------------------
+-- 14) NOTIFICATIONS
+--------------------------------------------------
+INSERT INTO notifications
+  (id, user_id, sender_id, origin_type, origin_entity_id,
+   title, message, read_status, meta)
+VALUES
+  -- Exam schedule to Amit
+  (1, 12, 1, 'system', NULL,
+   'Mid-1 Exam Schedule',
+   'Mid-1 exams will be conducted from 15-Feb-2025. Check timetable on portal.',
+   0,
+   '{ "category": "exam", "class_id": 1 }'),
+
+  -- Leave approval info to parent Rajesh
+  (2, 8, 2, 'hod', 1,
+   'Leave Request Approved',
+   'Your ward Amit Sharma''s leave request has been approved.',
+   0,
+   '{ "related_type": "leave_request", "related_id": 1 }'),
+
+  -- Library due reminder to Sneha
+  (3, 13, 4, 'teacher', 2,
+   'Library Book Due Reminder',
+   'Please return "Engineering Mathematics Vol-1" on or before 25-Jan-2025.',
+   0,
+   '{ "related_type": "book_issue", "book_issue_id": 2 }'),
+
+  -- Marks published to Mahesh
+  (4, 10, 1, 'system', NULL,
+   'Internal Marks Published',
+   'Internal marks for your wards Kiran and Ananya are now available in the portal.',
+   0,
+   '{ "category": "marks", "class_id": 1 }'),
+
+  -- Attendance shortage warning to Amit
+  (5, 12, 2, 'hod', NULL,
+   'Attendance Shortage Warning',
+   'Your attendance percentage is below 75%. Please be regular to classes.',
+   0,
+   '{ "category": "attendance", "min_percent": 75 }'),
+
+  -- Request to teacher Ramesh from admin
+  (6, 4, 1, 'admin', NULL,
+   'Submit Question Papers',
+   'Please submit Mid-2 question papers to the exam branch by 10-Feb-2025.',
+   0,
+   '{ "category": "exam", "deadline": "2025-02-10" }');
+
+--------------------------------------------------
+-- 15) NOTIFICATION REPLIES
+--------------------------------------------------
+INSERT INTO notification_replies
+  (id, notification_id, from_user_id, to_user_id, message)
+VALUES
+  (1, 2, 8,  2, 'Thank you for approving the leave.'),
+  (2, 3, 13, 4, 'Sure, I will return the book on time.'),
+  (3, 4, 10, 1, 'Thank you, I will check the marks today.'),
+  (4, 5, 12, 2, 'I will make sure to attend all upcoming classes.');
+
+--------------------------------------------------
+-- 16) PERFORMANCE ANALYTICS
+--------------------------------------------------
+INSERT INTO performance_analytics
+  (id, student_id, subject_id, average_marks, total_marks)
+VALUES
+  -- Students 1–6, Subjects 1–3
+  (1, 1, 1, 22.5, 25),
+  (2, 1, 2, 23.0, 25),
+  (3, 1, 3, 20.5, 25),
+
+  (4, 2, 1, 20.5, 25),
+  (5, 2, 2, 22.5, 25),
+  (6, 2, 3, 21.5, 25),
+
+  (7, 3, 1, 19.0, 25),
+  (8, 3, 2, 19.0, 25),
+  (9, 3, 3, 20.0, 25),
+
+  (10,4, 1, 17.0, 25),
+  (11,4, 2, 18.5, 25),
+  (12,4, 3, 17.5, 25),
+
+  (13,5, 1, 21.5, 25),
+  (14,5, 2, 23.0, 25),
+  (15,5, 3, 20.0, 25),
+
+  (16,6, 1, 20.5, 25),
+  (17,6, 2, 21.5, 25),
+  (18,6, 3, 19.0, 25),
+
+  -- Student 7 OOP
+  (19,7, 7, 21.0, 25);
+
+--------------------------------------------------
+-- 17) ATTENDANCE ANALYTICS
+--------------------------------------------------
+INSERT INTO attendance_analytics
+  (id, student_id, total_classes, classes_attended, attendance_percentage)
+VALUES
+  (1, 1, 30, 28, 93.33),
+  (2, 2, 30, 26, 86.67),
+  (3, 3, 30, 25, 83.33),
+  (4, 4, 30, 24, 80.00),
+  (5, 5, 30, 27, 90.00),
+  (6, 6, 30, 26, 86.67),
+  (7, 7, 30, 25, 83.33),
+  (8, 8, 30, 28, 93.33);
